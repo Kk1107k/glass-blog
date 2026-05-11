@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的液态小站</title>
+  <style>
+    /* ============================================================
+       CSS Reset & Base
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-gradient: linear-gradient(135deg, #e0c3fc 0%, #c7d9f8 50%, #8ec5fc 100%);
+      --glass-bg:     rgba(255, 255, 255, 0.28);
+      --glass-bg-2:   rgba(255, 255, 255, 0.18);
+      --glass-border: rgba(255, 255, 255, 0.55);
+      --glass-shadow: 0 8px 32px rgba(100, 80, 180, 0.18);
+      --glass-blur:   blur(14px) saturate(180%);
+      --text-dark:    #2d2250;
+      --text-mid:     #5b4a8a;
+      --text-light:   #8b7ab8;
+      --accent:       #a78bfa;
+      --accent-2:     #60a5fa;
+      --radius:       18px;
+      --radius-sm:    10px;
+      --transition:   0.3s cubic-bezier(.4,0,.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-dark);
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       Floating background orbs (decorative blobs)
+    ============================================================ */
+    .bg-orbs {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(60px); opacity: 0.45;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+    .orb:nth-child(1) { width: 380px; height: 380px; background: rgba(167,139,250,0.5); top: -80px; left: -80px; animation-delay: 0s; }
+    .orb:nth-child(2) { width: 300px; height: 300px; background: rgba(96,165,250,0.45); top: 30%; right: -60px; animation-delay: -4s; }
+    .orb:nth-child(3) { width: 260px; height: 260px; background: rgba(244,168,252,0.4); bottom: -60px; left: 20%; animation-delay: -8s; }
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(30px, 20px) scale(1.05); }
+    }
+
+    /* ============================================================
+       Layout wrapper
+    ============================================================ */
+    .wrapper {
+      position: relative; z-index: 1;
+      max-width: 860px; margin: 0 auto; padding: 0 16px 60px;
+    }
+
+    /* ============================================================
+       Glass card mixin class
+    ============================================================ */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1.5px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: var(--glass-shadow);
+    }
+    .glass-sm {
+      background: var(--glass-bg-2);
+      backdrop-filter: blur(10px) saturate(160%);
+      -webkit-backdrop-filter: blur(10px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 4px 16px rgba(100, 80, 180, 0.12);
+    }
+
+    /* ============================================================
+       Navigation Bar
+    ============================================================ */
+    .navbar {
+      position: sticky; top: 12px; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 24px;
+      margin: 20px 0 32px;
+      gap: 8px;
+    }
+    .navbar-brand {
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--text-dark);
+      white-space: nowrap;
+      letter-spacing: -0.3px;
+    }
+    .navbar-brand span { color: var(--accent); }
+    .nav-links {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .nav-btn {
+      padding: 7px 16px;
+      border-radius: 50px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.22);
+      color: var(--text-dark);
+      font-size: 0.88rem; font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: rgba(167, 139, 250, 0.35);
+      border-color: rgba(167, 139, 250, 0.7);
+      color: var(--text-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(167,139,250,0.25);
+    }
+
+    /* ============================================================
+       Section visibility
+    ============================================================ */
+    .section {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+    .section.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       Section title
+    ============================================================ */
+    .section-title {
+      font-size: 1.5rem; font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title .icon { font-size: 1.6rem; }
+
+    /* ============================================================
+       Buttons (primary)
+    ============================================================ */
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 28px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(135deg, rgba(167,139,250,0.75), rgba(96,165,250,0.75));
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 1rem; font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 18px rgba(167,139,250,0.35);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 24px rgba(167,139,250,0.45);
+    }
+    .btn-primary:disabled {
+      opacity: 0.6; cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 7px 16px; font-size: 0.85rem;
+      border-radius: 50px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.3);
+      color: var(--text-dark);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .btn-sm:hover { background: rgba(255,255,255,0.5); transform: translateY(-1px); }
+
+    .btn-danger-sm {
+      padding: 4px 9px; font-size: 0.78rem;
+      border-radius: 50px;
+      border: 1px solid rgba(239,68,68,0.35);
+      background: rgba(254,202,202,0.35);
+      color: #b91c1c;
+      cursor: pointer;
+      transition: var(--transition);
+      line-height: 1;
+    }
+    .btn-danger-sm:hover { background: rgba(254,202,202,0.6); }
+
+    /* ============================================================
+       Input / Form
+    ============================================================ */
+    .input-field {
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--glass-border);
+      background: rgba(255,255,255,0.35);
+      backdrop-filter: blur(6px);
+      color: var(--text-dark);
+      font-size: 0.95rem;
+      outline: none;
+      transition: var(--transition);
+      width: 100%;
+    }
+    .input-field::placeholder { color: var(--text-light); }
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(167,139,250,0.2);
+      background: rgba(255,255,255,0.5);
+    }
+
+    /* ============================================================
+       PAGE: HOME
+    ============================================================ */
+    #home .hero-card {
+      padding: 40px 36px;
+      text-align: center;
+    }
+    .hero-emoji { font-size: 3.5rem; margin-bottom: 16px; display: block; }
+    .hero-title {
+      font-size: 2rem; font-weight: 800;
+      background: linear-gradient(135deg, #7c3aed, #3b82f6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .hero-sub {
+      color: var(--text-mid); font-size: 1.05rem; line-height: 1.7;
+      max-width: 480px; margin: 0 auto 28px;
+    }
+    .feature-pills {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    }
+    .pill {
+      padding: 8px 20px;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.3);
+      border: 1px solid var(--glass-border);
+      font-size: 0.9rem; color: var(--text-mid);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .pill:hover {
+      background: rgba(167,139,250,0.25);
+      border-color: rgba(167,139,250,0.5);
+      color: var(--text-dark);
+      transform: scale(1.04);
+    }
+
+    /* ============================================================
+       PAGE: FORTUNE
+    ============================================================ */
+    #fortune .fortune-card {
+      padding: 40px 32px;
+      text-align: center;
+      max-width: 520px; margin: 0 auto;
+    }
+    .fortune-display {
+      min-height: 100px;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 10px;
+      margin: 28px 0;
+      padding: 24px;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.2);
+      border: 1px dashed rgba(167,139,250,0.45);
+      transition: var(--transition);
+    }
+    .fortune-display.flip {
+      animation: flipIn 0.5s ease;
+    }
+    @keyframes flipIn {
+      0%   { opacity: 0; transform: rotateX(90deg) scale(0.9); }
+      60%  { transform: rotateX(-8deg) scale(1.02); }
+      100% { opacity: 1; transform: rotateX(0deg) scale(1); }
+    }
+    .fortune-emoji { font-size: 2.2rem; }
+    .fortune-text {
+      font-size: 1.15rem; font-weight: 600;
+      color: var(--text-dark); line-height: 1.6;
+    }
+    .fortune-hint { color: var(--text-light); font-size: 0.85rem; }
+
+    /* ============================================================
+       PAGE: SPINNER
+    ============================================================ */
+    #spinner .spinner-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+    }
+    .canvas-container {
+      position: relative; width: 340px; height: 340px;
+      max-width: 100%;
+    }
+    #wheelCanvas {
+      width: 100%; height: 100%;
+      display: block; border-radius: 50%;
+      box-shadow: 0 8px 32px rgba(100,80,180,0.25);
+    }
+    /* Arrow pointer */
+    .wheel-pointer {
+      position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 30px solid #7c3aed;
+      filter: drop-shadow(0 2px 4px rgba(124,58,237,0.5));
+      z-index: 10;
+    }
+    /* Center circle */
+    .wheel-center {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.85);
+      border: 3px solid rgba(124,58,237,0.5);
+      box-shadow: 0 2px 8px rgba(124,58,237,0.3);
+      z-index: 10;
+    }
+    .spinner-controls {
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    }
+    /* Options list */
+    .options-panel {
+      width: 100%; padding: 20px;
+    }
+    .options-header {
+      font-size: 0.95rem; font-weight: 600;
+      color: var(--text-mid); margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .options-input-row {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .options-input-row .input-field { flex: 1; }
+    .options-list {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .option-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.3);
+      border: 1px solid var(--glass-border);
+      font-size: 0.85rem; color: var(--text-dark);
+    }
+    .option-tag-del {
+      cursor: pointer; color: var(--text-light); font-size: 0.8rem;
+      width: 16px; height: 16px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: var(--transition); line-height: 1;
+    }
+    .option-tag-del:hover { background: rgba(239,68,68,0.2); color: #dc2626; }
+
+    /* ============================================================
+       PAGE: LINKS
+    ============================================================ */
+    #links .add-form {
+      padding: 22px 24px; margin-bottom: 20px;
+    }
+    .add-form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+    }
+    .links-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
+    }
+    .link-card {
+      padding: 16px 18px;
+      display: flex; align-items: center; gap: 12px;
+      transition: var(--transition);
+    }
+    .link-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(100,80,180,0.2); }
+    .link-favicon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, rgba(167,139,250,0.4), rgba(96,165,250,0.4));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+    .link-info { flex: 1; min-width: 0; }
+    .link-name {
+      font-size: 0.95rem; font-weight: 600;
+      color: var(--text-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-decoration: none; display: block;
+    }
+    .link-name:hover { color: #7c3aed; }
+    .link-url {
+      font-size: 0.75rem; color: var(--text-light);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .link-del { flex-shrink: 0; }
+    .links-empty {
+      padding: 40px 20px; text-align: center;
+      color: var(--text-light); font-size: 0.95rem;
+    }
+    .links-empty span { font-size: 2rem; display: block; margin-bottom: 10px; }
+    .error-msg {
+      color: #b91c1c; font-size: 0.82rem; margin-top: 6px;
+      padding: 6px 12px;
+      background: rgba(254,202,202,0.4); border-radius: 6px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ============================================================
+       Modal overlay (spinner result)
+    ============================================================ */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(80,60,140,0.25);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(20px) saturate(200%);
+      -webkit-backdrop-filter: blur(20px) saturate(200%);
+      border: 2px solid rgba(255,255,255,0.75);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(100,80,180,0.25);
+      padding: 40px 48px;
+      text-align: center;
+      max-width: 340px; width: 90%;
+      animation: popIn 0.4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .modal-emoji { font-size: 3rem; margin-bottom: 14px; display: block; }
+    .modal-title { font-size: 1rem; color: var(--text-mid); margin-bottom: 6px; }
+    .modal-result { font-size: 1.8rem; font-weight: 800; color: var(--text-dark); margin-bottom: 22px; }
+    .modal-close { margin-top: 4px; }
+
+    /* ============================================================
+       Responsive
+    ============================================================ */
+    @media (max-width: 600px) {
+      .navbar { padding: 10px 14px; margin-top: 12px; }
+      .navbar-brand { font-size: 0.95rem; }
+      .nav-btn { padding: 6px 12px; font-size: 0.8rem; }
+      .hero-title { font-size: 1.6rem; }
+      #home .hero-card { padding: 28px 20px; }
+      .add-form-grid { grid-template-columns: 1fr; }
+      .canvas-container { width: 290px; height: 290px; }
+      #fortune .fortune-card { padding: 28px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Decorative background blobs -->
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+</div>
+
+<div class="wrapper">
+
+  <!-- ========== NAVBAR ========== -->
+  <nav class="navbar glass" role="navigation" aria-label="主导航">
+    <div class="navbar-brand">✨ 我的<span>液态</span>小站</div>
+    <div class="nav-links">
+      <button class="nav-btn active" data-target="home">首页</button>
+      <button class="nav-btn" data-target="fortune">好运签</button>
+      <button class="nav-btn" data-target="spinner">吃饭转盘</button>
+      <button class="nav-btn" data-target="links">宝藏链接</button>
+    </div>
+  </nav>
+
+  <!-- ========== HOME SECTION ========== -->
+  <section id="home" class="section active" aria-label="首页">
+    <div class="hero-card glass">
+      <span class="hero-emoji">🌊</span>
+      <h1 class="hero-title">我的液态小站</h1>
+      <p class="hero-sub">
+        一个漂浮在光影之间的小小工具集。<br>
+        在这里，你可以抽一支好运签、旋转转盘决定今天吃什么、收藏你爱逛的宝藏网站。
+      </p>
+      <div class="feature-pills">
+        <span class="pill" role="button" tabindex="0" data-nav="fortune">🍀 好运签</span>
+        <span class="pill" role="button" tabindex="0" data-nav="spinner">🎡 吃饭转盘</span>
+        <span class="pill" role="button" tabindex="0" data-nav="links">🔗 宝藏链接</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== FORTUNE SECTION ========== -->
+  <section id="fortune" class="section" aria-label="好运签">
+    <h2 class="section-title"><span class="icon">🍀</span>好运签</h2>
+    <div class="fortune-card glass">
+      <p style="color:var(--text-mid); font-size:.95rem;">轻轻一抽，好运降临～</p>
+
+      <div class="fortune-display" id="fortuneDisplay">
+        <span class="fortune-emoji">🌸</span>
+        <p class="fortune-text" id="fortuneText">点击下方按钮，抽取属于你的好运签</p>
+        <p class="fortune-hint" id="fortuneHint">每次结果都不一样哦</p>
+      </div>
+
+      <button class="btn-primary" id="drawBtn" onclick="drawFortune()">
+        🎋 抽取好运签
+      </button>
+    </div>
+  </section>
+
+  <!-- ========== SPINNER SECTION ========== -->
+  <section id="spinner" class="section" aria-label="吃饭转盘">
+    <h2 class="section-title"><span class="icon">🎡</span>吃饭大转盘</h2>
+    <div class="spinner-wrap">
+      <!-- Canvas wheel -->
+      <div class="canvas-container">
+        <div class="wheel-pointer" aria-hidden="true"></div>
+        <canvas id="wheelCanvas" width="340" height="340" aria-label="食物转盘"></canvas>
+        <div class="wheel-center" aria-hidden="true"></div>
+      </div>
+
+      <div class="spinner-controls">
+        <button class="btn-primary" id="spinBtn" onclick="spinWheel()">
+          🎲 开始旋转
+        </button>
+        <button class="btn-sm" onclick="resetOptions()">↺ 重置菜单</button>
+      </div>
+
+      <!-- Options panel -->
+      <div class="options-panel glass">
+        <div class="options-header">
+          <span>🍽 当前选项 <span id="optCount">0</span> 个</span>
+        </div>
+        <div class="options-input-row">
+          <input type="text" class="input-field" id="newOption" placeholder="输入菜名…" maxlength="12"
+            onkeydown="if(event.key==='Enter') addOption()" />
+          <button class="btn-sm" onclick="addOption()">+ 添加</button>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== LINKS SECTION ========== -->
+  <section id="links" class="section" aria-label="宝藏链接">
+    <h2 class="section-title"><span class="icon">🔗</span>宝藏链接</h2>
+
+    <!-- Add form -->
+    <div class="add-form glass">
+      <p style="font-size:.9rem; color:var(--text-mid); margin-bottom:14px; font-weight:600;">收藏一个新网站</p>
+      <div class="add-form-grid">
+        <input type="text" class="input-field" id="linkName" placeholder="网站名称" maxlength="30" />
+        <input type="url"  class="input-field" id="linkUrl"  placeholder="https://example.com" />
+      </div>
+      <button class="btn-primary" onclick="addLink()">🔖 添加收藏</button>
+      <p class="error-msg" id="linkError"></p>
+    </div>
+
+    <!-- Links grid -->
+    <div class="links-grid" id="linksGrid"></div>
+  </section>
+
+</div><!-- /wrapper -->
+
+<!-- ========== RESULT MODAL ========== -->
+<div class="modal-overlay" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalResult"
+  onclick="closeModal(event)">
+  <div class="modal-card">
+    <span class="modal-emoji">🍜</span>
+    <p class="modal-title">今天就吃</p>
+    <p class="modal-result" id="modalResult">—</p>
+    <button class="btn-primary modal-close" onclick="closeModal()">好耶！就这个！</button>
+  </div>
+</div>
+
+
+<script>
+/* =================================================================
+   NAVIGATION
+================================================================= */
+const navBtns = document.querySelectorAll('.nav-btn');
+const sections = document.querySelectorAll('.section');
+
+function showSection(id) {
+  sections.forEach(s => s.classList.remove('active'));
+  navBtns.forEach(b => b.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+  const btn = document.querySelector(`.nav-btn[data-target="${id}"]`);
+  if (btn) btn.classList.add('active');
+}
+
+navBtns.forEach(btn => {
+  btn.addEventListener('click', () => showSection(btn.dataset.target));
+});
+
+// Homepage pills navigation
+document.querySelectorAll('.pill[data-nav]').forEach(pill => {
+  pill.addEventListener('click', () => showSection(pill.dataset.nav));
+  pill.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') showSection(pill.dataset.nav); });
+});
+
+
+/* =================================================================
+   FORTUNE — 好运签
+================================================================= */
+const fortunes = [
+  { emoji: '🌟', text: '今天的你会被好运偷偷跟上，请大方接受所有的美好。' },
+  { emoji: '🍀', text: '放心去做吧，结果会比你想象的好很多。' },
+  { emoji: '🌈', text: '雨后总有彩虹，你正站在彩虹下面的路上。' },
+  { emoji: '🌸', text: '你的努力已经悄悄开花，只是花期还未到，再等等。' },
+  { emoji: '🦋', text: '转机已经在来的路上了，今天做什么都顺。' },
+  { emoji: '🔮', text: '命运已帮你挑好了最好的那条路，走就对了。' },
+  { emoji: '🌊', text: '像浪一样，滚向你想去的地方，没有什么可以阻拦。' },
+  { emoji: '🎯', text: '今天做决定准，想到的都能做成，放手一搏吧！' },
+  { emoji: '🏆', text: '你比自己以为的更了不起，今天会遇到让你明白这一点的事。' },
+  { emoji: '🌻', text: '向阳而生，今天的阳光都为你准备好了。' },
+  { emoji: '🍵', text: '慢下来也没关系，好茶都需要时间泡开。' },
+  { emoji: '🎶', text: '心情会变好，像突然听到了一首老歌。' },
+  { emoji: '🌙', text: '今晚睡个好觉，明天醒来就是新的开始。' },
+  { emoji: '💫', text: '有一件小事今天会让你开心好久，留意一下。' },
+  { emoji: '🦄', text: '你独一无二，做自己就是最好的运气。' },
+  { emoji: '🎁', text: '意外之喜正在路上，可能是一句话、一个人，或一件小事。' },
+  { emoji: '🐟', text: '鱼跃龙门不是偶然，你离成功只差一个相信自己的机会。' },
+  { emoji: '🍭', text: '今天的生活是甜的，记得留一颗给自己。' },
+  { emoji: '🌿', text: '放下焦虑，你已经做得足够好了，休息也是力量。' },
+  { emoji: '🎠', text: '旋转吧，把所有烦恼甩出去，剩下的都是好的。' },
+  { emoji: '🏄', text: '驾着这股好运冲浪，今天风平浪顺。' },
+  { emoji: '🌺', text: '有人在远处默默祝你好，你的幸运正在发酵中。' },
+];
+
+let lastFortuneIdx = -1;
+
+function drawFortune() {
+  let idx;
+  do { idx = Math.floor(Math.random() * fortunes.length); }
+  while (idx === lastFortuneIdx && fortunes.length > 1);
+  lastFortuneIdx = idx;
+
+  const { emoji, text } = fortunes[idx];
+  const display = document.getElementById('fortuneDisplay');
+  const textEl  = document.getElementById('fortuneText');
+  const hintEl  = document.getElementById('fortuneHint');
+
+  // Reset animation
+  display.classList.remove('flip');
+  void display.offsetWidth; // reflow to restart animation
+  display.classList.add('flip');
+
+  display.querySelector('.fortune-emoji').textContent = emoji;
+  textEl.textContent = text;
+  hintEl.textContent = `第 ${idx + 1} 签 · 点击再抽一次`;
+}
+
+
+/* =================================================================
+   SPINNER — 吃饭大转盘
+================================================================= */
+const DEFAULT_OPTIONS = [
+  '麻辣烫','寿司','披萨','汉堡',
+  '煲仔饭','螺蛳粉','饺子','沙拉',
+  '咖喱','拉面','烧烤','炸鸡',
+];
+
+// Palette: soft, harmonious colors that read well
+const PALETTE = [
+  '#f9a8d4','#fcd34d','#6ee7b7','#93c5fd',
+  '#c4b5fd','#fdba74','#a5f3fc','#fca5a5',
+  '#bbf7d0','#d8b4fe','#fed7aa','#bfdbfe',
+  '#f0abfc','#fde68a','#a7f3d0','#c7d2fe',
+  '#fbcfe8','#d1fae5','#fef3c7','#ede9fe',
+];
+
+let spinOptions = [];
+let spinAngle   = 0;      // current rotation angle (radians)
+let isSpinning  = false;
+let rafId       = null;
+
+const canvas = document.getElementById('wheelCanvas');
+const ctx     = canvas.getContext('2d');
+
+/* --- LocalStorage helpers --- */
+function loadSpinOptions() {
+  try {
+    const stored = localStorage.getItem('spinOptions');
+    spinOptions = stored ? JSON.parse(stored) : [...DEFAULT_OPTIONS];
+  } catch { spinOptions = [...DEFAULT_OPTIONS]; }
+}
+function saveSpinOptions() {
+  localStorage.setItem('spinOptions', JSON.stringify(spinOptions));
+}
+
+/* --- Draw wheel --- */
+function drawWheel() {
+  const w = canvas.width, h = canvas.height;
+  const cx = w / 2, cy = h / 2;
+  const r  = Math.min(cx, cy) - 4;
+  const n  = spinOptions.length;
+  ctx.clearRect(0, 0, w, h);
+
+  if (n === 0) {
+    ctx.fillStyle = '#c4b5fd';
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = `${r * 0.12}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('请先添加选项', cx, cy);
+    return;
+  }
+
+  const slice = (Math.PI * 2) / n;
+
+  for (let i = 0; i < n; i++) {
+    const start = spinAngle + i * slice;
+    const end   = start + slice;
+
+    // Sector
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Text
+    const textAngle = start + slice / 2;
+    const textR     = r * 0.67;
+    const tx = cx + textR * Math.cos(textAngle);
+    const ty = cy + textR * Math.sin(textAngle);
+
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(textAngle + Math.PI / 2);
+
+    // Adaptive font size
+    let fontSize = n <= 12 ? 13 : n <= 16 ? 11 : 9;
+    const label  = spinOptions[i].length > 5 ? spinOptions[i].slice(0, 5) + '…' : spinOptions[i];
+
+    ctx.font      = `600 ${fontSize}px -apple-system,sans-serif`;
+    ctx.fillStyle = 'rgba(30,20,60,0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Small shadow for legibility
+    ctx.shadowColor  = 'rgba(255,255,255,0.8)';
+    ctx.shadowBlur   = 3;
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  // Outer ring
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+}
+
+/* --- Spin logic --- */
+function spinWheel() {
+  if (isSpinning || spinOptions.length === 0) return;
+  isSpinning = true;
+  document.getElementById('spinBtn').disabled = true;
+
+  // Random target: 5–10 full rotations + random offset
+  const extra    = (Math.random() * Math.PI * 2);
+  const fullRots = (5 + Math.floor(Math.random() * 6)) * Math.PI * 2;
+  const target   = spinAngle + fullRots + extra;
+
+  // Ease-out cubic
+  const duration  = 4000 + Math.random() * 2000; // 4–6 s
+  const startAngle = spinAngle;
+  let startTime = null;
+
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function animate(ts) {
+    if (!startTime) startTime = ts;
+    const elapsed = ts - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    spinAngle = startAngle + (target - startAngle) * easeOut(progress);
+    drawWheel();
+
+    if (progress < 1) {
+      rafId = requestAnimationFrame(animate);
+    } else {
+      spinAngle = target % (Math.PI * 2);
+      isSpinning = false;
+      document.getElementById('spinBtn').disabled = false;
+      showSpinResult();
+    }
+  }
+  rafId = requestAnimationFrame(animate);
+}
+
+/* --- Determine result --- */
+function showSpinResult() {
+  const n = spinOptions.length;
+  if (n === 0) return;
+  const slice = (Math.PI * 2) / n;
+  // Pointer is at top (−π/2 in standard coords), adjust for our spinAngle
+  // We want to find which sector is at the top of the wheel.
+  // The pointer is at -π/2 from center (12 o'clock).
+  // Sectors start at spinAngle. Sector i covers [spinAngle + i*slice, spinAngle + (i+1)*slice].
+  // Normalise pointer angle relative to spinAngle.
+  const pointerAngle = (((-Math.PI / 2) - spinAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  const idx = Math.floor(pointerAngle / slice) % n;
+  const food = spinOptions[idx];
+
+  document.getElementById('modalResult').textContent = food;
+  document.getElementById('resultModal').classList.add('show');
+}
+
+function closeModal(e) {
+  // If click on overlay background (not card), close
+  if (e && e.target !== document.getElementById('resultModal') && e.type === 'click') return;
+  document.getElementById('resultModal').classList.remove('show');
+}
+
+/* --- Options management --- */
+function renderOptions() {
+  const list = document.getElementById('optionsList');
+  document.getElementById('optCount').textContent = spinOptions.length;
+  list.innerHTML = '';
+  spinOptions.forEach((opt, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'option-tag';
+    tag.innerHTML = `
+      ${opt}
+      <span class="option-tag-del" role="button" tabindex="0"
+        title="删除 ${opt}"
+        aria-label="删除 ${opt}">✕</span>
+    `;
+    tag.querySelector('.option-tag-del').addEventListener('click', () => deleteOption(i));
+    tag.querySelector('.option-tag-del').addEventListener('keydown', e => {
+      if (e.key === 'Enter') deleteOption(i);
+    });
+    list.appendChild(tag);
+  });
+  drawWheel();
+}
+
+function addOption() {
+  const inp = document.getElementById('newOption');
+  const val = inp.value.trim();
+  if (!val) { inp.focus(); return; }
+  if (spinOptions.length >= 20) {
+    alert('最多只能添加 20 个选项哦～'); return;
+  }
+  if (spinOptions.includes(val)) {
+    alert('这个菜已经在了哦～'); return;
+  }
+  spinOptions.push(val);
+  saveSpinOptions();
+  inp.value = '';
+  renderOptions();
+}
+
+function deleteOption(idx) {
+  spinOptions.splice(idx, 1);
+  saveSpinOptions();
+  renderOptions();
+}
+
+function resetOptions() {
+  if (!confirm('确定要重置为默认菜单吗？')) return;
+  spinOptions = [...DEFAULT_OPTIONS];
+  saveSpinOptions();
+  renderOptions();
+}
+
+
+/* =================================================================
+   LINKS — 宝藏链接
+================================================================= */
+let links = [];
+
+function loadLinks() {
+  try {
+    const stored = localStorage.getItem('treasureLinks');
+    links = stored ? JSON.parse(stored) : [];
+  } catch { links = []; }
+}
+function saveLinks() {
+  localStorage.setItem('treasureLinks', JSON.stringify(links));
+}
+
+function getFaviconEmoji(url) {
+  // Simple emoji based on common domains
+  const map = {
+    'github':    '🐙', 'youtube': '▶️', 'bilibili': '📺',
+    'twitter':   '🐦', 'x.com':   '✖️', 'weibo':    '🌊',
+    'zhihu':     '💡', 'douban':  '📚', 'taobao':   '🛍',
+    'jd.com':    '🛒', 'baidu':   '🔍', 'google':   '🔍',
+    'notion':    '📓', 'figma':   '🎨', 'dribbble': '🏀',
+    'medium':    '📝', 'csdn':    '💻', 'juejin':   '🏆',
+  };
+  for (const [k, v] of Object.entries(map)) {
+    if (url.includes(k)) return v;
+  }
+  return '🌐';
+}
+
+function renderLinks() {
+  const grid = document.getElementById('linksGrid');
+  grid.innerHTML = '';
+  if (links.length === 0) {
+    grid.innerHTML = `<div class="links-empty glass" style="grid-column:1/-1">
+      <span>🌿</span>还没有添加任何宝藏网站，快去添加吧~
+    </div>`;
+    return;
+  }
+  links.forEach((link, i) => {
+    const card = document.createElement('div');
+    card.className = 'link-card glass-sm';
+    card.innerHTML = `
+      <div class="link-favicon">${getFaviconEmoji(link.url)}</div>
+      <div class="link-info">
+        <a class="link-name" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"
+           title="${escapeHtml(link.name)}">${escapeHtml(link.name)}</a>
+        <span class="link-url">${escapeHtml(link.url)}</span>
+      </div>
+      <div class="link-del">
+        <button class="btn-danger-sm" title="删除" aria-label="删除 ${escapeHtml(link.name)}">✕</button>
+      </div>
+    `;
+    card.querySelector('.btn-danger-sm').addEventListener('click', () => deleteLink(i));
+    grid.appendChild(card);
+  });
+}
+
+function addLink() {
+  const nameEl  = document.getElementById('linkName');
+  const urlEl   = document.getElementById('linkUrl');
+  const errEl   = document.getElementById('linkError');
+  const name    = nameEl.value.trim();
+  const url     = urlEl.value.trim();
+
+  errEl.classList.remove('show');
+
+  if (!name) {
+    showLinkError('网站名称不能为空哦～'); nameEl.focus(); return;
+  }
+  if (!url.match(/^https?:\/\/.+/)) {
+    showLinkError('网址必须以 http:// 或 https:// 开头哦～'); urlEl.focus(); return;
+  }
+
+  links.push({ name, url });
+  saveLinks();
+  renderLinks();
+  nameEl.value = '';
+  urlEl.value  = '';
+  nameEl.focus();
+}
+
+function showLinkError(msg) {
+  const el = document.getElementById('linkError');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function deleteLink(idx) {
+  links.splice(idx, 1);
+  saveLinks();
+  renderLinks();
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+// Enter key for link form
+document.getElementById('linkName').addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
+document.getElementById('linkUrl').addEventListener('keydown',  e => { if (e.key === 'Enter') addLink(); });
+// Enter key for spinner option
+document.getElementById('newOption').addEventListener('keydown', e => { if (e.key === 'Enter') addOption(); });
+
+/* Allow close modal by pressing Escape */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('resultModal').classList.remove('show');
+});
+
+/* =================================================================
+   INIT
+================================================================= */
+loadSpinOptions();
+renderOptions();
+loadLinks();
+renderLinks();
+</script>
+</body>
+</html>
